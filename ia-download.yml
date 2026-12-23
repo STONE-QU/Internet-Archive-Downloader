@@ -1,0 +1,45 @@
+name: Internet Archive downloader
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Search the Archive, download from an item, or use a direct download URL"
+        required: true
+        type: choice
+        options:
+          - search
+          - item
+          - direct_url
+      source:
+        description: "Search words, item identifier/details URL, or direct /download/ URL"
+        required: true
+        type: string
+      file_name:
+        description: "Exact filename from the item (required for search/item; optional for direct URL)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Search and download
+        env:
+          IA_MODE: ${{ inputs.mode }}
+          IA_SOURCE: ${{ inputs.source }}
+          IA_FILE_NAME: ${{ inputs.file_name }}
+        run: python3 scripts/ia_downloader.py
+      - uses: actions/upload-artifact@v4
+        if: success() && hashFiles('download/**') != ''
+        with:
+          name: internet-archive-download
+          path: download/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
